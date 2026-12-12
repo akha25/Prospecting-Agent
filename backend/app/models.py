@@ -1,4 +1,4 @@
-from sqlalchemy import JSON, ForeignKey
+from sqlalchemy import JSON, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .database import Base
@@ -90,3 +90,17 @@ class AnalysisJob(Base):
     finished_at: Mapped[int | None]
     duration_ms: Mapped[int | None]
     error: Mapped[str | None]
+
+class Contact(Base):
+    __tablename__ = "contacts"
+    __table_args__ = (UniqueConstraint("prospect_id", "identity_key"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    prospect_id: Mapped[int] = mapped_column(ForeignKey("prospects.id", ondelete="CASCADE"))
+    name: Mapped[str]
+    role: Mapped[str]
+    source_url: Mapped[str]
+    profile_url: Mapped[str | None]
+    business_email: Mapped[str]
+    email_source: Mapped[str]
+    identity_key: Mapped[str]
+    saved_at: Mapped[int]

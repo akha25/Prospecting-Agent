@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
-from .models import Capture, Prospect, ProspectNote, ProspectReview
+from .models import Capture, Contact, Prospect, ProspectNote, ProspectReview
 from .prospects import ProspectRecord
 
 
@@ -28,6 +28,7 @@ SIGNALS = {"Hiring": ("we are hiring", "open positions", "join our team"),
 class ReviewInput(BaseModel):
     keywords: list[Annotated[str, Field(max_length=500)]] = Field(default_factory=list, max_length=20)
     industry: str = Field(default="", max_length=100)
+    target_role: str = Field(default="", max_length=160)
 
 
 class ReviewEdit(BaseModel):
@@ -55,11 +56,20 @@ def analyze_prospect(db, record: Prospect, targets: ReviewInput):
             if cue:
                 signals.append({"type": label, "cue": cue, "url": source.source_url, "captured_at": source.captured_at,
                                 "verification": "Unverified public page text"})
+    target_role = targets.target_role.strip()
+    decision_makers = []
+    if target_role:
+        contacts = db.scalars(select(Contact).where(Contact.prospect_id == record.id).order_by(Contact.id))
+        for contact in contacts:
+            if contains_phrase(contact.role, target_role):
+                decision_makers.append({"name": contact.name, "role": contact.role, "source_url": contact.source_url})
+                if len(decision_makers) == 10:
+                    break
     breakdown = {
         "ICP keywords": round(30 * len(matched) / len(keywords)) if keywords else 0,
         "Industry relevance": 20 if targets.industry.strip() and targets.industry.strip().casefold() == industry.casefold() else 0,
         "Company size": 0,
-        "Decision-maker relevance": 0,
+        "Decision-maker relevance": 15 if decision_makers else 0,
         "Buying signals": 0,
         "Data quality": sum(2 for value in (record.name, record.website, industry, record.location, record.description or any(s.description for s in sources)) if value),
     }
@@ -79,7 +89,7 @@ def analyze_prospect(db, record: Prospect, targets: ReviewInput):
     review.score = score
     review.report = {
         "priority": priority, "breakdown": breakdown, "matched_keywords": matched, "signals": signals,
-        "evidence": evidence, "industry": industry,
+        "evidence": evidence, "industry": industry, "matched_decision_makers": decision_makers,
         "industry_source": "Entered by user" if record.industry else "Inferred from keywords" if inferred else "Unknown",
     }
     review.updated_at = int(time.time())

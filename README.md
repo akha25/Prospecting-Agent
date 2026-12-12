@@ -19,7 +19,8 @@ Open [the local dashboard](http://127.0.0.1:8765) if it does not open automatica
 ## Use the workspace
 
 - Add a company or preview a UTF-8 CSV or an Excel .xlsx workbook. Imports accept up to 16 MB and require `name` and `website` columns. Optional columns are `industry`, `location`, and `description`. Excel reads the first visible worksheet and accepts up to 50,000 data rows and 100 columns. Use plain values in prospect columns. The import keeps the existing company when a domain already exists.
-- Open a company to analyze saved evidence, set its stage, or edit an introduction draft. Analysis accepts comma-separated ICP keywords and an optional target industry. Missing scoring inputs receive zero points.
+- Open a company to analyze saved evidence, set its stage, or edit an introduction draft. Analysis accepts comma-separated ICP keywords and optional target industry and decision-maker role. Missing scoring inputs receive zero points.
+- Save a decision-maker from the company profile with a role and source URL. Email syntax checks are local. The profile distinguishes a publicly listed or guessed address from verified delivery.
 - Queue an analysis from a company profile and monitor it under Analysis jobs. Jobs and their results are stored on the same device.
 - Open Analytics for the current prospect count, pipeline stages, average score and saved drafts.
 

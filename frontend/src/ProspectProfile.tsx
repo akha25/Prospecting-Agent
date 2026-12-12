@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type MouseEvent } from 'react'
 import { api } from './api'
+import { ProspectContacts } from './ProspectContacts'
 
 const stages = ['New', 'Researched', 'Qualified', 'Contact Identified', 'Outreach Drafted', 'Contacted', 'Responded', 'Meeting Booked', 'Converted', 'Disqualified']
 
@@ -8,6 +9,7 @@ type Review = {
   report: null | {
     priority: string; industry: string; industry_source: string; breakdown: Record<string, number>
     evidence: { description: string; url: string; captured_at: string; verification: string }[]
+    matched_decision_makers?: { name: string; role: string; source_url: string }[]
     signals: { type: string; cue: string; url: string; verification: string }[]
   }
 }
@@ -60,7 +62,7 @@ export function ProspectProfile({ id, onBack }: { id: number; onBack: () => void
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
     void send('POST', '/analyze', {
-      industry: String(fields.get('industry')),
+      industry: String(fields.get('industry')), target_role: String(fields.get('target_role')),
       keywords: String(fields.get('keywords')).split(',').slice(0, 20),
     })
   }
@@ -75,7 +77,7 @@ export function ProspectProfile({ id, onBack }: { id: number; onBack: () => void
     try {
       await api('/jobs', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prospect_id: id, industry: String(fields.get('industry')), keywords: String(fields.get('keywords')).split(',').slice(0, 20) }),
+        body: JSON.stringify({ prospect_id: id, industry: String(fields.get('industry')), target_role: String(fields.get('target_role')), keywords: String(fields.get('keywords')).split(',').slice(0, 20) }),
       })
       setStatus('Analysis queued. Track it under Analysis jobs.')
     } catch (failure) {
@@ -110,6 +112,7 @@ export function ProspectProfile({ id, onBack }: { id: number; onBack: () => void
           <form onSubmit={analyze}>
             <label>ICP keywords<input name="keywords" maxLength={500} placeholder="software, developer tools" /></label>
             <label>Target industry<input name="industry" maxLength={100} /></label>
+            <label>Target decision-maker role<input name="target_role" maxLength={160} /></label>
             <button disabled={working}>Analyze saved evidence</button><button type="button" disabled={working} onClick={queueAnalysis}>Queue analysis</button>
           </form>
           {profile.review.report && <>
@@ -117,6 +120,8 @@ export function ProspectProfile({ id, onBack }: { id: number; onBack: () => void
             <p>{profile.review.report.industry || 'Industry unknown'} · {profile.review.report.industry_source}</p>
             <dl>{Object.entries(profile.review.report.breakdown).map(([label, points]) =>
               <div key={label}><dt>{label}</dt><dd>{points}</dd></div>)}</dl>
+            {profile.review.report.matched_decision_makers?.map((person, index) =>
+              <p key={index}>{person.name} · {person.role} · <a href={person.source_url} target="_blank" rel="noreferrer">Role source</a></p>)}
             <h3>Research evidence</h3>
             {profile.review.report.evidence.length === 0 && <p>No extension evidence saved for this company.</p>}
             {profile.review.report.evidence.map((item, index) => <article key={index}>
@@ -140,6 +145,7 @@ export function ProspectProfile({ id, onBack }: { id: number; onBack: () => void
           </form>
         </section>
       </div>
+      <ProspectContacts id={id} />
     </> : !error && <p role="status">Loading company…</p>}
   </div>
 }
