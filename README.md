@@ -45,6 +45,10 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\package-
 
 On an authorized public company website, open the popup, select **Capture current page**, review the details, and select **Save prospect**. When the service is unreachable the capture waits in this Chrome profile until you reconnect and pair if needed. The original browser-only extension is still available in `extension/` and through the [developer preview](https://prospecting-agent-plum.vercel.app).
 
+## Hosted dashboard demo
+
+The Vercel site serves a read-only dashboard at /demo/. It uses fictional sample data inside the browser. The working workspace uses the on-device FastAPI service and SQLite database.
+
 ## Test
 
 ```powershell
@@ -52,9 +56,10 @@ On an authorized public company website, open the popup, select **Capture curren
 .\.venv\Scripts\python.exe -m pytest -q
 node --test scripts/test-extension-queue.mjs
 npm.cmd --prefix frontend run build
+npm.cmd --prefix frontend run build:demo
 node scripts/build-site.mjs
 ```
 
-The Vercel configuration builds the public installer and the privacy notice. The Windows application and its SQLite data run on the local machine.
+The Vercel configuration builds the public installer, dashboard demo, and privacy notice. The Windows application and its SQLite data run on the local machine.
 
 See [development status](DEVELOPMENT_STATUS.md), [architecture](ARCHITECTURE.md), [test report](TEST_REPORT.md), and [Chrome Web Store package notes](docs/CHROME_WEB_STORE.md).

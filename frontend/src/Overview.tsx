@@ -5,19 +5,21 @@ import { api } from './api'
 type Prospect = { id: number; name: string; domain: string; industry: string; created_at: number }
 type Analytics = { prospects: number; average_score: number | null; outreach_drafts: number; stages: { stage: string; count: number }[] }
 type Job = { id: number; company: string; state: string; created_at: number }
-type OverviewData = { analytics: Analytics | null; companies: Prospect[] | null; jobs: Job[] | null }
+export type OverviewData = { analytics: Analytics | null; companies: Prospect[] | null; jobs: Job[] | null }
 
 function relativeDate(seconds: number) {
   return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(seconds * 1000)
 }
 
-export function Overview({ openProspects, openProspect, openAnalytics, openJobs }: {
+export function Overview({ openProspects, openProspect, openAnalytics, openJobs, snapshot, readOnly }: {
   openProspects: () => void; openProspect: (id: number) => void; openAnalytics: () => void; openJobs: () => void
+  snapshot?: OverviewData; readOnly?: boolean
 }) {
-  const [data, setData] = useState<OverviewData | null>(null)
+  const [data, setData] = useState<OverviewData | null>(snapshot ?? null)
   const [request, setRequest] = useState(0)
 
   useEffect(() => {
+    if (snapshot) return
     const controller = new AbortController()
     const options = { signal: controller.signal }
     Promise.allSettled([
@@ -33,7 +35,7 @@ export function Overview({ openProspects, openProspect, openAnalytics, openJobs 
       })
     })
     return () => controller.abort()
-  }, [request])
+  }, [request, snapshot])
 
   function retry() {
     setData(null)
@@ -58,7 +60,7 @@ export function Overview({ openProspects, openProspect, openAnalytics, openJobs 
         <h2>Sales at a glance</h2>
         <p className="hero-copy">Review your pipeline, add companies, and see where your research stands.</p>
         <div className="hero-actions">
-          <button type="button" className="hero-primary" onClick={openProspects}><Plus size={17} /> Manage prospects</button>
+          <button type="button" className="hero-primary" onClick={openProspects}>{readOnly ? <Building2 size={17} /> : <Plus size={17} />} {readOnly ? 'Browse sample prospects' : 'Manage prospects'}</button>
           <button type="button" className="hero-secondary" onClick={openAnalytics}>View analytics <ArrowUpRight size={16} /></button>
         </div>
       </div>

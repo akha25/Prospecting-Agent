@@ -1,5 +1,5 @@
 {
   "framework": null,
-  "buildCommand": "node scripts/build-site.mjs",
+  "buildCommand": "npm --prefix frontend ci && npm --prefix frontend run build:demo && node scripts/build-site.mjs",
   "outputDirectory": "public-dist"
 }
