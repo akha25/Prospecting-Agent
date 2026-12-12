@@ -18,10 +18,21 @@ Open [the local dashboard](http://127.0.0.1:8765) if it does not open automatica
 
 ## Use the workspace
 
-- Add a company or preview a UTF-8 CSV. CSV imports accept up to 16 MB and require `name` and `website` columns. Optional columns are `industry`, `location`, and `description`. The import keeps the existing company when a domain already exists.
+- Add a company or preview a UTF-8 CSV or an Excel .xlsx workbook. Imports accept up to 16 MB and require `name` and `website` columns. Optional columns are `industry`, `location`, and `description`. Excel reads the first visible worksheet and accepts up to 50,000 data rows and 100 columns. Use plain values in prospect columns. The import keeps the existing company when a domain already exists.
 - Open a company to analyze saved evidence, set its stage, or edit an introduction draft. Analysis accepts comma-separated ICP keywords and an optional target industry. Missing scoring inputs receive zero points.
 - Queue an analysis from a company profile and monitor it under Analysis jobs. Jobs and their results are stored on the same device.
 - Open Analytics for the current prospect count, pipeline stages, average score and saved drafts.
+
+## Back up and restore a local workspace
+
+A backup uses SQLite's online backup API, so the local service can remain running. The command reads from the default workspace or the directory in the current shell's `PROSPECTX_DATA_DIR`.
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.app.backup backup .\backups\workspace-2026-12-13.sqlite3
+.\.venv\Scripts\python.exe -m backend.app.backup restore .\backups\workspace-2026-12-13.sqlite3 .\data\restored
+```
+
+Keep backup files private. They contain workspace data and credential hashes. Restore writes to a separate SQLite file and refuses an existing database or SQLite sidecar. Use PowerShell's `$env:PROSPECTX_DATA_DIR` to point the launcher at the restored directory when ready. Sign in and pair the extension again when using the restored copy.
 
 ## Pair the Chrome companion
 
