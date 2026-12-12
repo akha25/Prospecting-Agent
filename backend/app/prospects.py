@@ -13,9 +13,10 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.sqlite import insert
 
 from .models import Prospect
+from .spreadsheets import MAX_COLUMNS, MAX_ROWS, XLSX_TYPE, open_prospect_workbook
 
 
-MAX_CSV_BYTES = 16 * 1024 * 1024
+MAX_UPLOAD_BYTES = 16 * 1024 * 1024
 CSV_FIELDS = ("name", "website", "industry", "location", "description")
 DOMAIN = re.compile(r"(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 
@@ -71,42 +72,79 @@ def save_prospect(db, payload: ProspectInput):
     return db.scalar(statement)
 
 
-def parse_csv(file, session_factory, preview: bool):
+def import_headers(values, label):
+    aliases = {"company": "name", "company_name": "name", "url": "website", "domain": "website"}
+    names = [str(value or "").strip().lower() for value in values]
+    names = [aliases.get(name, name) for name in names]
+    defined = [name for name in names if name]
+    if not {"name", "website"} <= set(defined) or len(set(defined)) != len(defined):
+        raise HTTPException(422, f"{label} requires distinct name and website columns.")
+    return names
+
+
+def import_rows(rows, session_factory, preview):
     report = {"rows": 0, "valid": 0, "added": 0, "duplicates": 0, "invalid": 0, "errors": [], "sample": []}
     domains = set()
-    try:
-        with io.TextIOWrapper(file, encoding="utf-8-sig", newline="") as source, session_factory.begin() as db:
-            reader = csv.DictReader(source, strict=True)
-            headers = [field.strip().lower() for field in (reader.fieldnames or [])]
-            aliases = {"company": "name", "company_name": "name", "url": "website", "domain": "website"}
-            reader.fieldnames = [aliases.get(field, field) for field in headers]
-            if not {"name", "website"} <= set(reader.fieldnames) or len(set(reader.fieldnames)) != len(reader.fieldnames):
-                raise HTTPException(422, "CSV requires distinct name and website columns.")
-            for row in reader:
-                report["rows"] += 1
-                try:
-                    if None in row:
-                        raise ValueError("Unexpected extra columns.")
-                    payload = ProspectInput.model_validate({field: row.get(field) or "" for field in CSV_FIELDS})
-                except (ValidationError, ValueError):
-                    report["invalid"] += 1
-                    if len(report["errors"]) < 10:
-                        report["errors"].append({"line": reader.line_num, "message": "Check the company name, website and field lengths."})
-                    continue
-                report["valid"] += 1
-                if preview:
-                    duplicate = payload.normalized_domain in domains or db.scalar(select(Prospect.id).where(Prospect.domain == payload.normalized_domain)) is not None
-                    domains.add(payload.normalized_domain)
-                    if len(report["sample"]) < 10:
-                        report["sample"].append({**payload.model_dump(), "duplicate": duplicate})
-                else:
-                    duplicate = save_prospect(db, payload) is None
-                    report["added"] += not duplicate
-                report["duplicates"] += duplicate
-    except (UnicodeError, csv.Error) as error:
-        raise HTTPException(422, "Upload a well-formed UTF-8 CSV.") from error
+    with session_factory.begin() as db:
+        for line, row in rows:
+            report["rows"] += 1
+            try:
+                if None in row:
+                    raise ValueError("Unexpected extra columns.")
+                payload = ProspectInput.model_validate({field: row.get(field) or "" for field in CSV_FIELDS})
+            except (ValidationError, ValueError):
+                report["invalid"] += 1
+                if len(report["errors"]) < 10:
+                    report["errors"].append({"line": line, "message": "Check company fields and use plain text instead of formulas."})
+                continue
+            report["valid"] += 1
+            domain = payload.normalized_domain
+            if preview:
+                duplicate = domain in domains or db.scalar(select(Prospect.id).where(Prospect.domain == domain)) is not None
+                domains.add(domain)
+                if len(report["sample"]) < 10:
+                    report["sample"].append({**payload.model_dump(), "duplicate": duplicate})
+            else:
+                duplicate = save_prospect(db, payload) is None
+                report["added"] += not duplicate
+            report["duplicates"] += duplicate
     return report
 
+
+def parse_csv(file, session_factory, preview):
+    try:
+        with io.TextIOWrapper(file, encoding="utf-8-sig", newline="") as source:
+            reader = csv.DictReader(source, strict=True)
+            reader.fieldnames = import_headers(reader.fieldnames or [], "CSV")
+            return import_rows(((reader.line_num, row) for row in reader), session_factory, preview)
+    except (UnicodeError, csv.Error) as error:
+        raise HTTPException(422, "Upload a well-formed UTF-8 CSV.") from error
+
+
+def parse_xlsx(file, session_factory, preview):
+    with open_prospect_workbook(file) as cells:
+        first_row = next(cells, ())
+        if len(first_row) > MAX_COLUMNS and first_row[MAX_COLUMNS].value is not None:
+            raise HTTPException(413, "The first visible worksheet exceeds 100 columns.")
+        headers = import_headers((cell.value for cell in first_row[:MAX_COLUMNS]), "The first worksheet")
+        fields = [(index, name) for index, name in enumerate(headers) if name in CSV_FIELDS]
+
+        def company_rows():
+            for line, row in enumerate(cells, start=2):
+                if line > MAX_ROWS + 1 or row[MAX_COLUMNS].value is not None:
+                    raise HTTPException(413, "The first visible worksheet exceeds 50,000 rows or 100 columns.")
+                if not any(cell.value is not None for cell in row):
+                    continue
+                values = {}
+                for index, name in fields:
+                    cell = row[index]
+                    if cell.data_type == "f":
+                        values[None] = "Formula"
+                    elif cell.value is not None:
+                        values[name] = str(cell.value)
+                yield line, values
+
+        return import_rows(company_rows(), session_factory, preview)
 
 def csv_cell(value):
     value = str(value)
@@ -156,17 +194,19 @@ def prospect_routes(active_user):
             with sessions() as db:
                 require_user(request, db)
         await run_in_threadpool(authorize)
-        if request.headers.get("content-type", "").split(";")[0].strip().lower() != "text/csv":
-            raise HTTPException(415, "Upload a CSV with the text/csv content type.")
+        media_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+        parser = {"text/csv": parse_csv, XLSX_TYPE: parse_xlsx}.get(media_type)
+        if parser is None:
+            raise HTTPException(415, "Upload a UTF-8 CSV or an Excel .xlsx workbook.")
         with SpooledTemporaryFile(max_size=1024 * 1024, mode="w+b") as file:
             size = 0
             async for chunk in request.stream():
                 size += len(chunk)
-                if size > MAX_CSV_BYTES:
-                    raise HTTPException(413, "The CSV exceeds the 16 MB import limit.")
+                if size > MAX_UPLOAD_BYTES:
+                    raise HTTPException(413, "The file exceeds the 16 MB import limit.")
                 await run_in_threadpool(file.write, chunk)
             file.seek(0)
-            return await run_in_threadpool(parse_csv, file, sessions, preview)
+            return await run_in_threadpool(parser, file, sessions, preview)
 
     @router.get("/export")
     def export_prospects(request: Request):

@@ -11,3 +11,4 @@ models/
 .env
 .venv*/
 public-dist/
+dist-demo/

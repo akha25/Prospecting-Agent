@@ -7,16 +7,21 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 
 ROOT = Path(__file__).resolve().parents[2]
+DATABASE_NAME = 'prospectx.sqlite3'
 
 
 class Base(DeclarativeBase):
     pass
 
 
+def data_directory():
+    return Path(os.environ.get("PROSPECTX_DATA_DIR", ROOT / "data"))
+
+
 def open_database(directory: Path | None = None):
-    directory = directory or Path(os.environ.get("PROSPECTX_DATA_DIR", ROOT / "data"))
+    directory = directory or data_directory()
     directory.mkdir(parents=True, exist_ok=True)
-    engine = create_engine(URL.create("sqlite", database=str(directory / "prospectx.sqlite3")))
+    engine = create_engine(URL.create("sqlite", database=str(directory / DATABASE_NAME)))
 
     @event.listens_for(engine, "connect")
     def configure(connection, _):

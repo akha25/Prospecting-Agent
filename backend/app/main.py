@@ -16,6 +16,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from .auth import (
     SESSION_COOKIE, SESSION_SECONDS, Credentials, Setup, password_hash, password_matches, token_hash,
 )
+from .contacts import contact_routes
 from .database import ROOT, Base, open_database
 from .extension_api import EXTENSION_BASE, ORIGIN_PATTERN, extension_routes
 from .intelligence import intelligence_routes
@@ -166,6 +167,7 @@ def create_app(data_dir: Path | None = None, setup_code: str | None = None) -> F
         response.delete_cookie(SESSION_COOKIE)
 
     app.include_router(prospect_routes(active_user))
+    app.include_router(contact_routes(active_user))
     app.include_router(extension_routes(active_user))
     app.include_router(intelligence_routes(active_user))
     app.include_router(jobs_routes(active_user))

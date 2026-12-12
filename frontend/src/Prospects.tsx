@@ -12,8 +12,7 @@ type ImportReport = {
 }
 const pageSize = 25
 
-export function Prospects() {
-  const [selected, setSelected] = useState<number | null>(null)
+export function Prospects({ selected, onSelect }: { selected: number | null; onSelect: (id: number | null) => void }) {
   const [list, setList] = useState<Listing | null>(null)
   const [query, setQuery] = useState('')
   const [offset, setOffset] = useState(0)
@@ -66,15 +65,17 @@ export function Prospects() {
     }
   }
 
-  async function importCsv(previewOnly: boolean) {
+  async function importProspects(previewOnly: boolean) {
     if (!file) return
     setWorking(true)
     setError('')
     setMessage('')
+    setReport(null)
+    setPreview(false)
     try {
       setReport(await api<ImportReport>('/prospects/import?preview=' + previewOnly, {
         method: 'POST',
-        headers: { 'Content-Type': 'text/csv' },
+        headers: { 'Content-Type': file.name.toLowerCase().endsWith('.xlsx') ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'text/csv' },
         body: file,
       }))
       setPreview(previewOnly)
@@ -86,7 +87,7 @@ export function Prospects() {
     }
   }
 
-  if (selected !== null) return <ProspectProfile key={selected} id={selected} onBack={() => setSelected(null)} />
+  if (selected !== null) return <ProspectProfile key={selected} id={selected} onBack={() => onSelect(null)} />
 
   return <div className="prospect-page">
     <div className="intake">
@@ -102,15 +103,15 @@ export function Prospects() {
       </section>
       <section className="card">
         <h2>Import companies</h2>
-        <p>Choose a UTF-8 CSV up to 16 MB with name and website columns.</p>
-        <label className="file-label">CSV file<input type="file" accept=".csv,text/csv" disabled={working} onChange={event => {
+        <p>Choose a UTF-8 CSV or Excel .xlsx file up to 16 MB with name and website columns. Excel uses the first visible worksheet.</p>
+        <label className="file-label">Company file<input type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={working} onChange={event => {
           setFile(event.currentTarget.files?.[0] ?? null)
           setReport(null)
           setError('')
         }} /></label>
         <div className="row-actions">
-          <button disabled={!file || working} onClick={() => void importCsv(true)}>Preview CSV</button>
-          {preview && report && <button disabled={working} onClick={() => void importCsv(false)}><Upload size={16} />Import CSV</button>}
+          <button disabled={!file || working} onClick={() => void importProspects(true)}>Preview file</button>
+          {preview && report && <button disabled={working} onClick={() => void importProspects(false)}><Upload size={16} />Import companies</button>}
         </div>
         {report && <div role="status">
           <p>{report.rows} rows · {report.duplicates} duplicates · {report.invalid} invalid{preview ? '' : ' · ' + report.added + ' added'}</p>
@@ -128,12 +129,12 @@ export function Prospects() {
       </div>
       {loadError ? <p className="alert" role="alert">{loadError} <button onClick={refresh}>Retry</button></p>
         : !list ? <p role="status">Loading companies…</p>
-        : !list.items.length ? <p>{query ? 'No companies match this search.' : 'Add a company or import a CSV to get started.'}</p>
+        : !list.items.length ? <p>{query ? 'No companies match this search.' : 'Add a company or import a company file to get started.'}</p>
         : <>
           <div className="table-scroll">
             <table><thead><tr><th>Company</th><th>Website</th><th>Industry</th><th>Location</th></tr></thead>
               <tbody>{list.items.map(company => <tr key={company.id}>
-                <th scope="row"><button className="text-button" onClick={() => setSelected(company.id)}>{company.name}</button></th><td><a href={company.website} target="_blank" rel="noreferrer">{company.domain}</a></td>
+                <th scope="row"><button className="text-button" onClick={() => onSelect(company.id)}>{company.name}</button></th><td><a href={company.website} target="_blank" rel="noreferrer">{company.domain}</a></td>
                 <td>{company.industry || '—'}</td><td>{company.location || '—'}</td>
               </tr>)}</tbody>
             </table>

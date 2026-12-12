@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Added Excel workbook preview and import to the local prospects dashboard.
+- Added SQLite workspace snapshots and restore into a separate workspace directory.
+- Added sourced decision-maker records and target-role scoring.
+
 ## 0.2.0 development milestone
 
 - Added the authenticated FastAPI service, React dashboard and SQLite storage.
