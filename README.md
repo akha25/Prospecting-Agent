@@ -1,1 +1,48 @@
-# Prospecting-Agent
+# PROSPECTX AI
+
+Local-first B2B prospecting for Windows. The dashboard stores records, research evidence, draft text and analysis jobs in SQLite on your computer. Core features use local code and have no AI model, API key, or subscription dependency.
+
+## Run on Windows
+
+Install Python 3.14 and Node.js 24. From the repository root, build the dashboard and prepare the Python environment.
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run build
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\start.ps1
+```
+
+Open [the local dashboard](http://127.0.0.1:8765) if it does not open automatically. Enter the first-use setup code printed in the launcher console and choose a password of at least 12 characters. The database defaults to `data/prospectx.sqlite3`. Set `PROSPECTX_DATA_DIR` before launching to choose a different directory. For frontend development, run `npm.cmd --prefix frontend run dev` alongside the local service and open [the Vite server](http://127.0.0.1:5173).
+
+## Use the workspace
+
+- Add a company or preview a UTF-8 CSV. CSV imports accept up to 16 MB and require `name` and `website` columns. Optional columns are `industry`, `location`, and `description`. The import keeps the existing company when a domain already exists.
+- Open a company to analyze saved evidence, set its stage, or edit an introduction draft. Analysis accepts comma-separated ICP keywords and an optional target industry. Missing scoring inputs receive zero points.
+- Queue an analysis from a company profile and monitor it under Analysis jobs. Jobs and their results are stored on the same device.
+- Open Analytics for the current prospect count, pipeline stages, average score and saved drafts.
+
+## Pair the Chrome companion
+
+Package the extension using the Windows script or load the `chrome-extension` directory as an unpacked extension in a Chrome test profile. In the extension popup, copy the extension ID. Generate a code under **Chrome extension** in the local dashboard and enter it in the popup. Pairing codes last five minutes and access tokens last one hour.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\package-extension.ps1
+```
+
+On an authorized public company website, open the popup, select **Capture current page**, review the details, and select **Save prospect**. When the service is unreachable the capture waits in this Chrome profile until you reconnect and pair if needed. The original browser-only extension is still available in `extension/` and through the [developer preview](https://prospecting-agent-plum.vercel.app).
+
+## Test
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -q
+node --test scripts/test-extension-queue.mjs
+npm.cmd --prefix frontend run build
+node scripts/build-site.mjs
+```
+
+The Vercel configuration builds the public installer and the privacy notice. The Windows application and its SQLite data run on the local machine.
+
+See [development status](DEVELOPMENT_STATUS.md), [architecture](ARCHITECTURE.md), [test report](TEST_REPORT.md), and [Chrome Web Store package notes](docs/CHROME_WEB_STORE.md).

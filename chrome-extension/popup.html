@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PROSPECTX AI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><strong>PROSPECTX AI</strong><button id="panel" type="button">Side panel</button></header>
+  <p id="connection" aria-live="polite">Checking local service…</p>
+  <p id="pending"></p>
+  <details id="pairing">
+    <summary>Pair with dashboard</summary>
+    <label>Extension ID<input id="extension-id" readonly></label>
+    <form id="pair">
+      <label>Pairing code<input id="code" autocomplete="off" required maxlength="64"></label>
+      <button>Pair extension</button>
+    </form>
+  </details>
+  <section>
+    <button id="capture" type="button">Capture current page</button>
+    <div id="preview" hidden>
+      <h2 id="name"></h2>
+      <p id="domain"></p>
+      <p id="description"></p>
+      <p id="public-email"></p>
+      <label>ICP keywords<input id="keywords" maxlength="500" placeholder="software, developer tools"></label>
+      <p id="keyword-score"></p>
+      <button id="save" type="button">Save prospect</button>
+    </div>
+  </section>
+  <section id="profile" hidden>
+    <h2 id="profile-name"></h2>
+    <p id="review-score"></p>
+    <button id="research" type="button">Analyze saved evidence</button>
+    <ul id="sources"></ul>
+    <ul id="notes"></ul>
+    <form id="add-note">
+      <label>Research note<textarea id="note" required maxlength="4000"></textarea></label>
+      <button>Add note</button>
+    </form>
+  </section>
+  <p id="feedback" role="status"></p>
+  <footer><button id="sync" type="button">Sync now</button><button id="dashboard" type="button">Open dashboard</button></footer>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+.pytest_cache/
+data/
+backups/
+exports/
+logs/
+models/
+.env
+.venv*/
+public-dist/
