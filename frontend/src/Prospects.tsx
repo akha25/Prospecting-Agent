@@ -12,8 +12,7 @@ type ImportReport = {
 }
 const pageSize = 25
 
-export function Prospects() {
-  const [selected, setSelected] = useState<number | null>(null)
+export function Prospects({ selected, onSelect }: { selected: number | null; onSelect: (id: number | null) => void }) {
   const [list, setList] = useState<Listing | null>(null)
   const [query, setQuery] = useState('')
   const [offset, setOffset] = useState(0)
@@ -88,7 +87,7 @@ export function Prospects() {
     }
   }
 
-  if (selected !== null) return <ProspectProfile key={selected} id={selected} onBack={() => setSelected(null)} />
+  if (selected !== null) return <ProspectProfile key={selected} id={selected} onBack={() => onSelect(null)} />
 
   return <div className="prospect-page">
     <div className="intake">
@@ -135,7 +134,7 @@ export function Prospects() {
           <div className="table-scroll">
             <table><thead><tr><th>Company</th><th>Website</th><th>Industry</th><th>Location</th></tr></thead>
               <tbody>{list.items.map(company => <tr key={company.id}>
-                <th scope="row"><button className="text-button" onClick={() => setSelected(company.id)}>{company.name}</button></th><td><a href={company.website} target="_blank" rel="noreferrer">{company.domain}</a></td>
+                <th scope="row"><button className="text-button" onClick={() => onSelect(company.id)}>{company.name}</button></th><td><a href={company.website} target="_blank" rel="noreferrer">{company.domain}</a></td>
                 <td>{company.industry || '—'}</td><td>{company.location || '—'}</td>
               </tr>)}</tbody>
             </table>
