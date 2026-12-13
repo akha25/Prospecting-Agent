@@ -58,7 +58,7 @@ function Demo() {
             <Icon size={18} aria-hidden="true" />{label}
           </button>)}
       </nav>
-      <div className="sidebar-footer"><a className="signout" href="/">Get the local app <ArrowUpRight size={15} aria-hidden="true" /></a></div>
+      <div className="sidebar-footer"><a className="signout" href="https://prospecting-agent-plum.vercel.app/">Get ProspectX <ArrowUpRight size={15} aria-hidden="true" /></a></div>
     </aside>
     <main className="main-panel" id="demo-content" tabIndex={-1}>
       <div className="workspace-topbar">
