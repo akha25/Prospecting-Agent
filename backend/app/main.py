@@ -23,6 +23,7 @@ from .intelligence import intelligence_routes
 from .jobs import jobs_routes, worker
 from .models import Session, Setting, User
 from .prospects import prospect_routes
+from .schools.routes import school_routes
 
 
 LOGGER = logging.getLogger("uvicorn.error")
@@ -167,6 +168,7 @@ def create_app(data_dir: Path | None = None, setup_code: str | None = None) -> F
         response.delete_cookie(SESSION_COOKIE)
 
     app.include_router(prospect_routes(active_user))
+    app.include_router(school_routes(active_user))
     app.include_router(contact_routes(active_user))
     app.include_router(extension_routes(active_user))
     app.include_router(intelligence_routes(active_user))

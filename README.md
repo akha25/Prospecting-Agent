@@ -24,6 +24,10 @@ Open [the local dashboard](http://127.0.0.1:8765) if it does not open automatica
 - Queue an analysis from a company profile and monitor it under Analysis jobs. Jobs and their results are stored on the same device.
 - Open Analytics for the current prospect count, pipeline stages, average score and saved drafts.
 
+## SchoolProspect Engine
+
+Open **Schools** in the local workspace to preview and save contact observations from public school pages. The workflow supports pasted HTML and opt-in single-page fetching, source-linked records, and CSV and Excel export. See [SchoolProspect setup, API, and roadmap](docs/SCHOOLPROSPECT.md).
+
 ## Back up and restore a local workspace
 
 A backup uses SQLite's online backup API, so the local service can remain running. The command reads from the default workspace or the directory in the current shell's `PROSPECTX_DATA_DIR`.

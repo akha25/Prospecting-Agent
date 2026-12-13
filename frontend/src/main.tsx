@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Activity, Aperture, ChevronRight, Database, LayoutDashboard, LogOut, WifiOff, Building2, Puzzle, ChartNoAxesCombined, ListChecks } from 'lucide-react'
+import { Activity, Aperture, ChevronRight, Database, LayoutDashboard, LogOut, School, WifiOff, Building2, Puzzle, ChartNoAxesCombined, ListChecks } from 'lucide-react'
 import { createRoot } from 'react-dom/client'
 import { api } from './api'
 import { Prospects } from './Prospects'
@@ -7,6 +7,7 @@ import { ExtensionSettings } from './ExtensionSettings'
 import { Analytics } from './Analytics'
 import { Jobs } from './Jobs'
 import { Overview } from './Overview'
+import { Schools } from './Schools'
 import './style.css'
 
 type User = { username: string; role: string }
@@ -16,6 +17,7 @@ type Health = { status: string; database: string }
 const pages = {
   overview: { label: 'Overview', icon: LayoutDashboard },
   prospects: { label: 'Prospects', icon: Building2 },
+  schools: { label: 'Schools', icon: School },
   jobs: { label: 'Analysis jobs', icon: ListChecks },
   analytics: { label: 'Analytics', icon: ChartNoAxesCombined },
   extension: { label: 'Chrome extension', icon: Puzzle },
@@ -153,7 +155,7 @@ function App() {
           openProspect={(id) => navigate('prospects', id)}
           openAnalytics={() => navigate('analytics')}
           openJobs={() => navigate('jobs')}
-        /> : page === 'prospects' ? <Prospects selected={selectedProspect} onSelect={setSelectedProspect} /> : page === 'extension' ? <ExtensionSettings /> : page === 'analytics' ? <Analytics /> : page === 'jobs' ? <Jobs /> : <div className="cards">
+        /> : page === 'prospects' ? <Prospects selected={selectedProspect} onSelect={setSelectedProspect} /> : page === 'schools' ? <Schools /> : page === 'extension' ? <ExtensionSettings /> : page === 'analytics' ? <Analytics /> : page === 'jobs' ? <Jobs /> : <div className="cards">
           <section className="card"><Activity /><h2>Local API</h2><p>{ready ? 'Ready' : health?.status ?? 'Checking'}</p></section>
           <section className="card"><Database /><h2>SQLite</h2><p>{health?.database ?? 'Checking'}</p></section>
           <section className="card"><WifiOff /><h2>Core operation</h2><p>Local service</p></section>
