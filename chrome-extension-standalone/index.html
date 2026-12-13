@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ProspectX School Scanner</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header class="topbar"><div class="wrap top-content">
+    <div class="brand"><img src="icons/icon48.png" alt="" width="34" height="34"> ProspectX</div>
+    <span class="local"><i aria-hidden="true"></i> Saved on this device</span>
+  </div></header>
+  <main class="wrap">
+    <section class="intro">
+      <h1>School contact scanner</h1>
+      <p>Find education institutions in the built-in directory and scan their websites for public contacts.</p>
+    </section>
+    <div class="workspace">
+      <section class="panel setup" aria-labelledby="setup-title">
+        <h2 id="setup-title">Find institutions</h2>
+        <fieldset id="catalog-fields" disabled>
+          <div class="catalog-filters">
+            <label>Country or territory<select id="country"><option value="">Worldwide</option></select></label>
+            <label>Institution type<select id="type"><option value="">All institution types</option><option value="school">Schools</option><option value="college">Colleges and universities</option><option value="administration">Education administrations</option></select></label>
+          </div>
+          <label>Institution name or domain <input id="institution-filter" type="search" maxlength="100" placeholder="Optional"></label>
+          <label>Scan size<select id="scan-size"><option value="30">Next 30 matching institutions</option><option value="all">All remaining matches</option></select></label>
+          <p class="muted" id="catalog-count" aria-live="polite">Loading directory…</p>
+          <p class="muted">The directory includes international higher education and a starter selection of schools and education authorities.</p>
+          <details>
+            <summary>Add institutions from a directory file</summary>
+            <label for="directory-file">Institution CSV</label>
+            <input id="directory-file" type="file" accept=".csv,text/csv">
+            <p class="muted">Use Institution, Website, Country, and Type columns, or an English GIAS establishments export. <a href="catalog/README.txt" target="_blank">CSV format and sources</a></p>
+          </details>
+          <details>
+            <summary>Scan specific websites</summary>
+            <label for="sites">Official website URLs</label>
+            <textarea id="sites" rows="3" spellcheck="false" placeholder="School name | https://your-school.edu"></textarea>
+            <p class="muted">Up to 30 URLs, one per line. These override directory matching until cleared.</p>
+          </details>
+        </fieldset>
+        <div class="actions"><button class="primary" id="scan" disabled>Scan websites</button><button id="stop" disabled>Stop</button><button id="restart" hidden>Restart this search</button></div>
+      </section>
+      <section class="panel progress-panel" aria-labelledby="progress-title">
+        <h2 id="progress-title">Scan activity</h2>
+        <div class="metrics">
+          <div><strong id="scanned">0</strong><span>Sites processed</span></div>
+          <div><strong id="pages">0</strong><span>Pages read</span></div>
+          <div><strong id="total">0</strong><span>Saved rows</span></div>
+        </div>
+        <progress id="progress" value="0" max="1" aria-label="Batch progress"></progress>
+        <p id="status" role="status">Ready to scan.</p>
+        <ul id="activity" class="activity" aria-label="Website scan results"></ul>
+      </section>
+    </div>
+    <section class="panel results" aria-labelledby="results-title">
+      <div class="results-header">
+        <div><h2 id="results-title">Contact results</h2><p class="muted">Each row links to the page where it was found. Email delivery is unchecked.</p></div>
+        <div class="actions"><button id="clear" disabled>Clear saved rows</button><button class="primary" id="download" disabled>Download CSV</button></div>
+      </div>
+      <div class="result-tools" id="result-tools" hidden>
+        <label for="filter">Filter rows</label><input id="filter" type="search" placeholder="School, country, role, or contact">
+      </div>
+      <p id="empty" class="empty">Run a scan to see your results here.</p>
+      <div class="table-scroll" id="table-scroll" hidden>
+        <table><thead><tr><th scope="col">Institution</th><th scope="col">Name and role</th><th scope="col">Email or phone</th><th scope="col">Evidence</th></tr></thead><tbody id="rows"></tbody></table>
+      </div>
+      <div class="pager" id="pager" hidden><span id="row-count"></span><div class="actions"><button id="previous">Previous</button><button id="next">Next</button></div></div>
+    </section>
+  </main>
+</body>
+</html>

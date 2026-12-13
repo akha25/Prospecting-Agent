@@ -3,48 +3,67 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Download the PROSPECTX AI Chrome companion for a local prospecting workspace.">
-  <title>PROSPECTX AI | Chrome extension</title>
+  <meta name="description" content="Scan official school websites in Chrome and export public contacts to CSV.">
+  <title>ProspectX | School contact scanner</title>
   <style>
-    :root{color-scheme:dark;font:16px/1.6 system-ui;color:#eff8f2;background:#142822}
-    *{box-sizing:border-box}body{margin:0}main{margin:0 auto;max-width:49rem;padding:clamp(2rem,8vw,6rem) 1.4rem}
-    h1{font-size:clamp(2.6rem,7vw,4.6rem);line-height:1;letter-spacing:-.07em;margin:.4rem 0 1rem}
-    h2{font-size:1.25rem;margin:0 0 .4rem}p,li{color:#c7dcd2}a{color:#99e8c4;text-underline-offset:.24em}
-    .intro{max-width:35rem;font-size:1.15rem}.actions{display:flex;flex-wrap:wrap;align-items:center;gap:1.1rem;margin:1.8rem 0 2rem}
-    .download{background:#99e8c4;color:#10291e;border-radius:.65rem;padding:.7rem 1rem;font-weight:750;text-decoration:none}
-    a:focus-visible,summary:focus-visible{outline:2px solid #f2ff9a;outline-offset:.25rem}
-    section,details{border-top:1px solid #3a554a;padding:1.05rem 0}summary{cursor:pointer;font-weight:700}
-    footer{margin-top:1.6rem;font-size:.88rem}li+li{margin-top:.3rem}
+    :root{color-scheme:light;font:16px/1.55 system-ui,sans-serif;color:#142b26;background:#eef5ef}
+    *{box-sizing:border-box}body{margin:0}.wrap{width:min(1120px,calc(100% - 48px));margin-inline:auto}
+    header{background:#102d29;color:#e7fcf1}.bar{display:flex;justify-content:space-between;align-items:center;min-height:64px;gap:18px}
+    .brand{font-size:1.14rem;font-weight:780;letter-spacing:-.04em}.bar a{color:#c0e8d6}
+    main{padding-block:clamp(2.5rem,7vw,6rem) 2rem}.hero{display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:32px}
+    h1{font-size:clamp(2.5rem,6vw,5.3rem);line-height:.99;letter-spacing:-.071em;margin:0 0 1.1rem;max-width:12ch}
+    h2{font-size:1.34rem;letter-spacing:-.04em;margin:0 0 .6rem}p,li{color:#405b50}p{margin:.6rem 0}
+    .intro{font-size:clamp(1rem,2vw,1.24rem);max-width:40ch}.actions{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;margin:1.5rem 0 0}
+    a{color:#075e4a;text-underline-offset:.22em}.download{background:#07634f;color:#fff;border-radius:.65rem;padding:.8rem 1rem;font-weight:720;text-decoration:none;display:inline-block;transition:background .2s,transform .2s}
+    .download:hover{background:#104737;transform:translateY(-2px)}a:focus-visible,summary:focus-visible{outline:3px solid #18785f;outline-offset:4px}
+    .flow{background:#e0efe4;border:1px solid #c6ddd0;border-radius:22px;padding:clamp(18px,4vw,35px)}
+    .flow ol{display:grid;gap:.7rem;padding:0;list-style:none;margin:0}.flow li{padding:.65rem .9rem;background:#f8fcf9;border-radius:9px}
+    .flow li strong{display:block;color:#142b26}
+    .install{margin-top:clamp(2rem,6vw,4rem);padding:1.4rem;background:#fff;border:1px solid #d5e3da;border-radius:16px}
+    .install ol{margin-bottom:0;padding-left:1.3rem}.install li+li{margin-top:.45rem}
+    details{margin-top:1.3rem;padding:1rem 0;border-top:1px solid #d0e0d6}summary{cursor:pointer;font-weight:650}
+    footer{font-size:.86rem;padding-block:.3rem 2rem}
+    @media(max-width:720px){.hero{grid-template-columns:1fr}.wrap{width:calc(100% - 32px)}}
+    @media(prefers-reduced-motion:reduce){.download{transition:none}}
   </style>
 </head>
 <body>
-  <main>
-    <h1>PROSPECTX AI</h1>
-    <p class="intro">Capture public company details in Chrome and save them to your local prospecting workspace. No AI model, API key, or subscription required.</p>
-    <div class="actions">
-      <a class="download" href="/downloads/prospectx-chrome-0.2.0.zip" download>Download Chrome extension</a>
-      <a href="/demo/">Open dashboard demo</a>
-      <a href="https://github.com/akha25/Prospecting-Agent#run-on-windows">Set up the local dashboard</a>
+  <header><div class="bar wrap"><span class="brand">ProspectX</span><a href="#install">Install in Chrome</a></div></header>
+  <main class="wrap">
+    <div class="hero">
+      <div>
+        <h1>School contact scanner</h1>
+        <p class="intro">Find institutions by country and type, scan their websites for public staff and office contacts, and download the results with source links.</p>
+        <div class="actions"><a class="download" href="/downloads/prospectx-standalone.zip" download>Download Chrome extension</a></div>
+      </div>
+      <section class="flow" aria-labelledby="workflow">
+        <h2 id="workflow">From websites to a spreadsheet</h2>
+        <ol>
+          <li><strong>Choose institutions</strong>Search the bundled directory or import a public directory CSV.</li>
+          <li><strong>Scan public pages</strong>ProspectX follows relevant links for you.</li>
+          <li><strong>Download a CSV</strong>Open it in Excel or import it into Sheets.</li>
+        </ol>
+      </section>
     </div>
-    <section aria-labelledby="install">
-      <h2 id="install">Install the developer preview</h2>
+    <section class="install" id="install" aria-labelledby="install-title">
+      <h2 id="install-title">Install the browser-only scanner</h2>
+      <p>The scanner runs in Chrome with local storage. It requires no AI model, API key, pairing code, or backend server.</p>
       <ol>
-        <li>Extract the ZIP, open <code>chrome://extensions</code>, and enable Developer mode.</li>
-        <li>Choose <strong>Load unpacked</strong> and select the folder containing <code>manifest.json</code>.</li>
-        <li>Start the local dashboard, then follow the pairing instructions under <strong>Chrome extension</strong>.</li>
+        <li>Extract the ZIP and open <code>chrome://extensions</code> in Chrome.</li>
+        <li>Enable <strong>Developer mode</strong>, click <strong>Load unpacked</strong>, and select the extracted folder containing <code>manifest.json</code>.</li>
+        <li>Open <strong>ProspectX School Scanner</strong> from Chrome’s Extensions menu. Choose your filters, click <strong>Scan websites</strong>, and allow the requested site access.</li>
       </ol>
     </section>
     <details>
-      <summary>Original browser-only extension</summary>
-      <p>Download these four files into one folder and load it as an unpacked extension for local capture and CSV export.</p>
+      <summary>Paired dashboard and older extension downloads</summary>
       <ul>
-        <li><a href="/extension/manifest.json" download>manifest.json</a></li>
-        <li><a href="/extension/popup.html" download>popup.html</a></li>
-        <li><a href="/extension/popup.js" download>popup.js</a></li>
-        <li><a href="/extension/style.css" download>style.css</a></li>
+        <li><a href="/downloads/prospectx-chrome-0.2.0.zip" download>Download the paired Chrome companion</a></li>
+        <li><a href="/demo/">Open the dashboard demo</a></li>
+        <li><a href="https://github.com/akha25/Prospecting-Agent#run-on-windows">Set up the local dashboard</a></li>
+        <li>Original capture extension files <a href="/extension/manifest.json" download>manifest</a>, <a href="/extension/popup.html" download>popup HTML</a>, <a href="/extension/popup.js" download>popup JavaScript</a>, and <a href="/extension/style.css" download>stylesheet</a>.</li>
       </ul>
     </details>
-    <footer><a href="/privacy.html">Extension privacy notice</a></footer>
   </main>
+  <footer class="wrap"><a href="/privacy.html#school-scanner">Extension privacy notice</a></footer>
 </body>
 </html>

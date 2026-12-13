@@ -15,5 +15,7 @@
   <p>The extension stores pending captures and its pairing token in this Chrome profile. After you save a capture and pair the extension, it sends the data to the PROSPECTX application on this device at 127.0.0.1. The local application stores it in SQLite. The extension uses the same connection to synchronize queued records and retrieve prospect details.</p>
   <h2>Sharing and removal</h2>
   <p>The extension has no analytics and sends no prospect data to the publisher or an AI provider. Removing the extension clears its local extension storage. Records already synced are held in the local application’s configured data directory. CSV export is available from the dashboard.</p>
+  <h2 id="school-scanner">ProspectX School Scanner</h2>
+  <p>The standalone scanner requests access to the websites selected from its bundled directory, your imported CSV, or the addresses you enter. For scans over 30 sites, Chrome requests broader HTTPS access so the extension can work through the selected list. It reads public pages with credentials omitted. It stores directory imports, scan progress, published contact details, and source links in this Chrome profile. The scanner has no analytics, AI provider, API key, or separate server. You can download a CSV or clear saved contact rows in the scanner.</p>
 </body>
 </html>
