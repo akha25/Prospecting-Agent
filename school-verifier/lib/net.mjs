@@ -12,7 +12,7 @@ export function publicUrl(text) {
 }
 const inRange = address => ipaddr.process(address).range() === 'unicast';
 // Managed-network demo mode is restricted to an explicit, verified host set.
-const demoHosts = new Set(['davvasantkunj.org','davrohini.org.in','davpushpanjali.in','exeter.edu','etoncollege.com']);
+const demoHosts = new Set(['davvasantkunj.org','davrohini.org.in','davpushpanjali.in','exeter.edu','etoncollege.com','dpsrkp.net','mgs.vic.edu.au','earj.com.br','stjohnscollege.co.za']);
 async function demoRequest(u,signal){
   const r=await fetch(u,{redirect:'manual',signal:AbortSignal.any([signal,AbortSignal.timeout(6500)]),headers:{'User-Agent':agent,'Accept':'text/html,text/plain,application/xhtml+xml'}});
   if(r.status!==200){await r.body?.cancel();return {status:r.status,location:r.headers.get('location')};}

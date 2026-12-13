@@ -1,3 +1,4 @@
+import {mountBatch} from './batch.mjs';
 import {advanceWatch} from './watch.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -147,6 +148,7 @@ async function init(){
  try{const cfg=await api('config');if(cfg.cloudWatch){const r=await api('watches');cloud=true;watches=r.watches;showWatch();}}
  catch(e){if(sessionStorage.getItem('prospectx-key'))$('watch-mode').textContent=e.message;}
 }
+mountBatch({api,$,node,button,link});
 await init();
 void refresh(true);
 setInterval(()=>{if(document.visibilityState==='visible')void refresh(true);},60*60*1000);

@@ -2,7 +2,7 @@ import http from 'node:http';
 import {readFile} from 'node:fs/promises';
 import lookup from './api/lookup.js';
 import cron from './api/cron.js';
-const files={'/':['index.html','text/html'], '/style.css':['style.css','text/css'], '/app.js':['app.js','text/javascript'], '/watch.mjs':['watch.mjs','text/javascript']};
+const files={'/':['index.html','text/html'], '/style.css':['style.css','text/css'], '/app.js':['app.js','text/javascript'], '/watch.mjs':['watch.mjs','text/javascript'], '/batch.mjs':['batch.mjs','text/javascript'], '/batch-core.mjs':['batch-core.mjs','text/javascript'], '/international-sample.csv':['international-sample.csv','text/csv']};
 const port=Number(process.env.PORT||4174);
 http.createServer(async(req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;
