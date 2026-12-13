@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ProspectX School Scanner",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "minimum_chrome_version": "130",
   "description": "Scan official school websites for public staff and office contacts and export a CSV.",
   "permissions": [

@@ -190,10 +190,12 @@ scanButton.addEventListener('click', async () => {
           log(site.school + ' · ' + error.message);
         }
         if (result) {
-          if (result.rows.length) {
+          if (result.readSources.length) {
             const siteKey = sitePrefix + site.school + '|' + site.url.href;
             const existing = await chrome.storage.local.get(siteKey);
-            const siteRows = new Map((existing[siteKey] ?? []).map(row => [rowKey(row), row]));
+            const refreshed = new Set(result.readSources);
+            const preserved = (existing[siteKey] ?? []).filter(row => !refreshed.has(row.source));
+            const siteRows = new Map(preserved.map(row => [rowKey(row), row]));
             for (const row of result.rows) siteRows.set(rowKey(row), row);
             try {
               await chrome.storage.local.set({ [siteKey]: [...siteRows.values()] });
