@@ -1,0 +1,6 @@
+{
+  "framework": "vite",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build:demo -- --base=/ --outDir dist-frontend && node -e \"require('node:fs').renameSync('dist-frontend/demo.html', 'dist-frontend/index.html')\"",
+  "outputDirectory": "dist-frontend"
+}
