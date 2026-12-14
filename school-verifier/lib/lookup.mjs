@@ -16,13 +16,13 @@ const personalDomain=/@(?:gmail\.com|yahoo\.[a-z.]+|hotmail\.com|outlook\.com|ic
 const namePattern=/^(?:[\p{Lu}\p{Lt}][\p{L}\p{M}.'’\-]*)(?:\s+[\p{Lu}\p{Lt}][\p{L}\p{M}.'’\-]*){1,6}$/u;
 const shape=s=>clean(s).replace(/^(?:name\s*[:–-]\s*)?(?:(?:mrs|mister|mr|ms|dr|prof|smt|shri)\.?\s+)+/i,'');
 function person(s){
- const v=shape(s);return v.length<=75&&namePattern.test(v)&&! /\b(?:School|College|Admission|Test|Document|Verification|Contact|Office|Principal|Staff|Teacher|Assessment|Examination|Message|Management|Welcome|Public|General|Enquiries|Board|Information|Policy)\b/i.test(v)?v:'';
+ const v=shape(s);return v.length<=75&&namePattern.test(v)&&!roleOf(v)&&! /\b(?:School|College|Admission|Test|Document|Verification|Contact|Office|Principal|Head Master|Head Mistress|Headteacher|Staff|Teacher|Assessment|Examination|Message|Management|Welcome|Public|General|Enquiries|Board|Information|Policy)\b/i.test(v)?v:'';
 }
 export function roleOf(text) {
  const t=norm(text).replace(/[-–]/gu,' ').replace(/\s+/g,' ').replace(/\s*[.:]$/,'');
  if(/^(?:acting |officiating |interim |former |ex )/.test(t))return '';
  if(/^(vice principal|deputy principal|assistant principal)$/.test(t))return 'Vice Principal';
- if(/^(principal|school principal|head of school|headteacher|head teacher|headmaster|headmistress)$/.test(t))return 'Principal';
+ if(/^(principal|school principal|headteacher|head teacher|(?:executive )?head ?master|head ?mistress)$/.test(t))return 'Principal';
  if(/^(hr manager|human resources manager|head of hr|head of human resources|human resources director|hr director)$/.test(t))return 'HR Manager';
  if(/^(point of contact|contact person|public information officer|admissions officer|school secretary|front office manager)$/.test(t))return 'Point of Contact';
  return '';
@@ -45,7 +45,8 @@ export function extract(html,source,checked) {
  $('script,style,noscript,template,header,nav,[role=navigation],[hidden],[aria-hidden=true]').remove();
  const rawPath=decodeURI(new URL(source).pathname).replace(/[_–’'-]/g,' ');
  const title=clean($('title').first().text());
- const leadership=/\b(?:principal|vice principal|leadership|administration|management|staff|faculty|disclosure|contact|about|team)\b/i.test(rawPath);
+ const dedicated=/\b(?:meet (?:the |our )?|our )(?:principal|head ?master|head ?mistress|headteacher)\b/i.test(rawPath+' '+title);
+ const leadership=/\b(?:principal|vice principal|head ?master|head ?mistress|headteacher|leadership|school executive|administration|management|staff|faculty|disclosure|contact|about|team)\b/i.test(rawPath);
  const contact=/\b(?:contact(?:us)?|enquiries|school details|public disclosure)\b/i.test(rawPath);
  const rows=[];
  const add=(role,field,value,text)=>makeEvidence(rows,role,field,value,source,text,checked);
@@ -69,10 +70,33 @@ export function extract(html,source,checked) {
    });
  }
  if(leadership&&!historical.test(rawPath+' '+title)) {
+   // Only bind table roles to names within the same row. Never use an adjacent row.
+   for(const tr of root.find('tr').toArray().slice(0,300)){
+     const cells=$(tr).children('th,td').toArray().map(c=>clean($(c).text()));
+     if(cells.length!==2)continue;
+     pair(roleOf(cells[0]),cells[1],cells.join(' · '));
+     pair(roleOf(cells[1]),cells[0],cells.join(' · '));
+   }
+   if(dedicated){
+     const names=[];
+     const roleTitle='(?:school principal|principal|(?:executive )?head ?master|head ?mistress|headteacher)';
+     for(const p of root.find('p').toArray().slice(0,35)){
+       const text=clean($(p).text());
+       for(const segment of text.split(/[.!?](?:\s+|$)/)){
+         const now=segment.match(new RegExp('^(.{2,77}?) is (?:currently )?the ('+roleTitle+') (?:at|of|for)\\b','i'));
+         const appointed=segment.match(new RegExp('(?:^|,\\s+)(.{2,77}?) was appointed (?:the )?('+roleTitle+') of\\b','i'));
+         const m=now||appointed;
+         const name=m&&person(appointed&&!now?m[1].split(',').at(-1):m[1]);
+         if(name&&!historical.test(segment))names.push({name,role:roleOf(m[2]),text:segment});
+       }
+     }
+     // Prefer the explicit person/title statement over headings with no associated role.
+     for(const n of names)add(n.role,'name',n.name,n.text);
+   }
    let lines=[];
-   for(const el of root.find('p,h1,h2,h3,h4,h5,td,dt,dd,li,div').toArray().slice(0,3500)){
+   for(const el of root.find('p,h1,h2,h3,h4,h5,dt,dd,li,div').toArray().slice(0,3500)){
      const node=$(el);
-     if(node.find('p,h1,h2,h3,h4,h5,td,dt,dd,li,div').length)continue;
+     if(node.closest('table').length||node.find('p,h1,h2,h3,h4,h5,td,dt,dd,li,div').length)continue;
      const text=node.text();if(!clean(text)||text.length>1300)continue;
      lines.push(...text.split(/\n+/).map(clean).filter(Boolean));
    }
@@ -124,11 +148,11 @@ function links(html,from) {
    u.pathname=u.pathname.replace(/%[0-9a-f]{2}/gi,m=>m.toUpperCase());
    if(host(u.href)!==host(from)||u.search||/\.(pdf|zip|docx?|jpe?g|png|xlsx?)$/i.test(u.pathname))return;
    const label=(clean($(a).text())+' '+decodeURI(u.pathname)).replace(/[_–’'\-]/g,' ');
-   if(/\b(?:awards?|photos?|news|events?|application form|privacy|terms|archives?|registration|downloads?|fee|admission notice)\b/i.test(label))return;
-   const p=/\b(?:principal|headteacher|leadership)\b/i.test(label)?0:/\b(?:contact(?:us)?|enquiries|disclosure|school details)\b/i.test(label)?1:/\b(?:staff|faculty|team|administration|about school|management)\b/i.test(label)?2:99;
+   if(/\b(?:former|past|retired|awards?|photos?|news|events?|application form|privacy|terms|archives?|registration|downloads?|fee|admission notice)\b/i.test(label))return;
+   const p=/\b(?:principal|head ?master|head ?mistress|headteacher|school executive)\b/i.test(label)?0:/\b(?:leadership|governance|management team)\b/i.test(label)?1:/\b(?:contact(?:us)?|enquiries|disclosure|school details)\b/i.test(label)?2:/\b(?:staff|faculty|team|administration|about school|management)\b/i.test(label)?3:99;
    if(p!==99&&!pages.has(u.href))pages.set(u.href,p);
  });
- return [...pages].sort((a,b)=>a[1]-b[1]).map(([u])=>u);
+ return [...pages].sort((a,b)=>a[1]-b[1]);
 }
 export function findCampuses(query) {
  const sought=words(query);if(!sought.length)return [];
@@ -163,10 +187,25 @@ export async function scan(input,{fetchPage,now=new Date()}={}){
    try{const p=await get(url);sources.push(p.url);records.push(...extract(p.body,p.url,checked));return p;}
    catch(e){warnings.push({url,note:e.message});return null;}
  }
+ const pending=new Map();
+ const offer=(p,depth)=>{
+   if(!p||depth>2)return;
+   for(const [url,priority] of links(p.body,p.url)){
+     if(see.has(url)||pending.has(url))continue;
+     pending.set(url,{url,priority,depth});
+   }
+ };
  const first=await page(u.href);
  if(first){
-   const toVisit=links(first.body,first.url).filter(v=>v!==first.url).slice(0,5);
-   for(let i=0;i<toVisit.length;i+=2)await Promise.all(toVisit.slice(i,i+2).map(page));
+   offer(first,1);
+   if(u.pathname!=='/')offer(await page(new URL('/',u).href),1);
+   // Re-rank new leadership links between rounds, with at most eight pages per school.
+   while(pending.size&&see.size<8){
+     const next=[...pending.values()].sort((a,b)=>a.priority-b.priority||a.depth-b.depth).slice(0,Math.min(2,8-see.size));
+     for(const item of next)pending.delete(item.url);
+     const loaded=await Promise.all(next.map(item=>page(item.url)));
+     loaded.forEach((item,i)=>offer(item,next[i].depth+1));
+   }
  }
  return {site:u.origin,entry:u.href,checked,sources:[...new Set(sources)].sort(),warnings,roles:groupEvidence(records)};
 }

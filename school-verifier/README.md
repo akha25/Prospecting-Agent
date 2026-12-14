@@ -17,8 +17,8 @@ Open http://127.0.0.1:4174. Start with **DAV Public School Delhi**, then choose 
 ## Evidence and coverage
 
 - A short source-backed DAV directory covers three example Delhi campuses. Other name lookups use Wikidata website suggestions and always require confirmation. That directory is incomplete: use the official URL if the school is absent.
-- The scanner follows up to five promising HTML pages from the supplied school's site. It honors robots rules, never signs in or works around a block, and skips PDFs and JavaScript-only content. It does not crawl the entire internet or maintain an exhaustive school directory.
-- Names require an explicit nearby role or a structured staff card. Public professional contacts only; personal webmail addresses are suppressed. A user-provided or Wikidata-suggested domain is not an independent accreditation check.
+- The scanner reads up to eight HTML pages on the same site, including one level of additional leadership links. It honors robots rules, never signs in or works around a block, and skips PDFs and JavaScript-only content. It does not crawl the entire internet or maintain an exhaustive school directory.
+- Names require an explicit nearby role, a structured staff card or table row, or a direct statement on the current leadership page. An ambiguous pupil title such as “Head of School” is not treated as a staff role. Public professional contacts only; personal webmail addresses are suppressed. A user-provided or Wikidata-suggested domain is not an independent accreditation check.
 - The checked time means the page was read, not that a person still holds the job today or that an email accepts mail. Conflicting identities are shown rather than resolved by guessing. English role labels are supported in this release.
 - CSV includes the source, evidence excerpt, timestamp, and blank rows for missing roles. Do not use published contacts as consent for bulk outreach.
 

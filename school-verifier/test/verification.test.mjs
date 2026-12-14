@@ -50,3 +50,19 @@ test('requires a public HTTPS domain as the starting point',()=>{
  assert.throws(()=>publicUrl('http://sample-school.edu/'));
  assert.throws(()=>publicUrl('https://127.0.0.1/'));
 });
+test('extracts explicit bios and executive table names, but not a pupil head of school',()=>{
+ const pages=[
+  ['https://sample-school.edu/meet-the-principal','<h1>Meet the Principal</h1><p>Anne Kapoor is the principal at Sample School.</p>','Anne Kapoor'],
+  ['https://sample-school.edu/meet-the-head-master','<p>Having taught at our school, Ethan Taylor was appointed Head Master of Sample School in 2024.</p>','Ethan Taylor'],
+  ['https://sample-school.edu/school-executive','<table><tr><td>Headmaster</td><td>Mr George Patel</td></tr></table>','George Patel']
+ ];
+ for(const [u,html,expected] of pages)assert.deepEqual(groupEvidence(extract(html,u,time))[0].names,[expected]);
+ assert.deepEqual(extract('<p>Principal: Head Master</p>',source,time),[]);
+ assert.deepEqual(extract('<h2>Student leadership</h2><table><tr><td>Head of School</td><td>Alex Brown</td></tr></table>','https://sample-school.edu/leadership',time),[]);
+});
+test('finds a principal linked only one level deeper and adds fallback home from a contact page',async()=>{
+ const base='https://sample-school.edu', start=base+'/contact-us';
+ const fixture={ [start]:'<h1>Contact</h1>', [base+'/']:'<a href="/about/leadership">Leadership</a>', [base+'/about/leadership']:'<a href="/about/meet-the-head-master">Meet the Head Master</a>', [base+'/about/meet-the-head-master']:'<p>Ethan Taylor is the Head Master at Sample School.</p>'};
+ const r=await scan(start,{fetchPage:async url=>({url,body:fixture[url]||''})});
+ assert.deepEqual(r.roles[0].names,['Ethan Taylor']);assert.equal(r.sources.length,4);
+});
