@@ -1,6 +1,6 @@
 const LIMIT = 6;
 const PAGE_HINT = /\b(contact|admissions?|admin(?:istration)?|leadership|faculty|staff|teachers?|directory|principal|about|management|team)\b/i;
-const ROLE_INBOX = /^(?:info|enquiry|enquiries|contact|office|admin(?:istration)?|admissions?|registrar|principal|headteacher|reception|school|helpdesk|hr)(?:[._-][\w-]+)?@/i;
+const ROLE_INBOX = /^(?:info|enquiry|enquiries|contact|office|admin(?:istration)?|admissions?|admit|comms|communications?|registrar|principal|headteacher|reception|school|helpdesk|hr)(?:[._-][\w-]+)?@/i;
 const ROLE = /\b(teacher|principal|headteacher|head of school|faculty|professor|registrar|admissions?|administrator|superintendent|dean|counsell?or|school director)\b/i;
 const EMAIL = /[\w.+%-]+@(?:[\w-]+\.)+[a-z]{2,63}\b/gi;
 const EMAIL_VALUE = /^[\w.+%-]+@(?:[\w-]+\.)+[a-z]{2,63}$/i;
@@ -127,7 +127,7 @@ async function fetchPage(url, signal, robots = false) {
 const clean = value => value?.replace(/\s+/g, ' ').trim().slice(0, 240) || '';
 const elementText = (root, selector) => clean(root.querySelector(selector)?.textContent);
 
-function contacts(root) {
+function contacts(root, contactPage = false) {
   const emails = new Set();
   const phones = new Set();
   for (const link of root.querySelectorAll('a[href]')) {
@@ -150,6 +150,12 @@ function contacts(root) {
     const phone = phoneValue(result[1]);
     if (phone) phones.add(phone);
   }
+  if (contactPage) {
+    for (const node of root.querySelectorAll('p, li, [itemprop="telephone"]')) {
+      const phone = standalonePhone(node.textContent);
+      if (phone && ![...phones].some(value => value.replace(/\D/g, '') === phone.replace(/\D/g, ''))) phones.add(phone);
+    }
+  }
   return { emails: [...emails], phones: [...phones] };
 }
 
@@ -157,6 +163,20 @@ function phoneValue(value) {
   const text = clean(value);
   const digits = text.replace(/\D/g, '').length;
   return /^[+\d(). -]+$/.test(text) && digits >= 7 && digits <= 15 ? text : '';
+}
+
+export function standalonePhone(value) {
+  const text = clean(value);
+  if (/^(?:\d{4}[- .]\d{1,2}[- .]\d{1,2}|\d{1,2}[- .]\d{1,2}[- .]\d{4})$/.test(text)) return '';
+  if (!/^(?:(?:\(\+\d{1,3}\)|\+\d{1,3})[ .-]+)?(?:\(\d{1,5}\)|\d{1,5})(?:[ .-]+\d{2,6}){2,5}$/.test(text)) return '';
+  return phoneValue(text);
+}
+
+export function isStaffRole(role) {
+  // A department keyword inside a sentence is not evidence of a staff role.
+  return Boolean(ROLE.test(role) && /^[\p{L}\p{M}\s&/(),.'’–-]{2,75}$/u.test(role)
+    && role.split(/\s+/).length <= 10 && !/[.!?]$/.test(role)
+    && !/\b(?:applicants?|applications?|documents?|tests?|verification|syllabus|mandatory)\b/i.test(role));
 }
 
 function inertPage(html) {
@@ -175,13 +195,13 @@ function extract(page, school, url) {
       status: email ? 'Published on source; mailbox unchecked' : 'Published on source',
       checked: new Date().toISOString().slice(0, 10) });
   }
-  const org = contacts(page);
+  const org = contacts(page, /\bcontacts?\b/i.test(url.pathname.replace(/[_-]/g, ' ')));
   const staffPhones = new Set();
   for (const email of org.emails.filter(address => ROLE_INBOX.test(address)).slice(0, 15)) record('', 'Institutional inbox', email);
   for (const card of page.querySelectorAll(STAFF_CARD)) {
     const name = elementText(card, '[itemprop="name"], .name, [class$="-name"], h2, h3, h4, h5, th, td:first-child');
     const role = elementText(card, '[itemprop="jobTitle"], .role, .position, [class$="-role"], td:nth-child(2)');
-    if (!NAME.test(name) || !ROLE.test(role) || name === role) continue;
+    if (!NAME.test(name) || !isStaffRole(role) || name === role) continue;
     const details = contacts(card);
     const emails = details.emails.filter(address => !ROLE_INBOX.test(address)).slice(0, 3);
     const phones = details.phones.slice(0, 3);
@@ -212,7 +232,12 @@ function relatedPages(page, url) {
     if (!matches.has(next.href)) matches.set(next.href, next);
     if (matches.size >= 60) break;
   }
-  const priority = url => /contact|admission|faculty|staff|teacher|leadership|directory|principal/i.test(url.pathname) ? 0 : 1;
+  const priority = url => {
+    const path = url.pathname.replace(/[_-]/g, ' ');
+    if (/\bcontacts?\b/i.test(path)) return 0;
+    if (/faculty|staff|teacher|leadership|directory|principal/i.test(path)) return 1;
+    return /admission/i.test(path) ? 2 : 3;
+  };
   return [...matches.values()].sort((a, b) => priority(a) - priority(b));
 }
 
@@ -228,7 +253,7 @@ export async function scanSite(site, signal, onPage) {
   const seen = new Set();
   const rows = [];
   const failures = [];
-  let pages = 0;
+  const readSources = [];
   for (const url of queue) {
     signal.throwIfAborted();
     if (seen.size >= LIMIT) break;
@@ -242,7 +267,7 @@ export async function scanSite(site, signal, onPage) {
     await new Promise(resolve => setTimeout(resolve, 700));
     try {
       const page = inertPage(await fetchPage(url, signal));
-      pages += 1;
+      readSources.push(url.href);
       rows.push(...extract(page, site.school, url));
       queue.push(...relatedPages(page, url));
     } catch (error) {
@@ -250,7 +275,7 @@ export async function scanSite(site, signal, onPage) {
       failures.push('Page unavailable or redirected');
     }
   }
-  return { rows: rows.map(row => ({ ...row, country: site.country ?? '', type: site.type ?? '' })), pages, failures };
+  return { rows: rows.map(row => ({ ...row, country: site.country ?? '', type: site.type ?? '' })), pages: readSources.length, readSources, failures };
 }
 
 const COLUMNS = [

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { parseSites, publicSite, robotsPolicy, toCsv } from '../chrome-extension-standalone/engine.mjs';
+import { parseSites, publicSite, robotsPolicy, toCsv, isStaffRole, standalonePhone } from '../chrome-extension-standalone/engine.mjs';
 import { catalogEntries, matchingSites, parseDirectoryCsv } from '../chrome-extension-standalone/catalog.mjs';
 
 test('accepts official HTTPS targets and rejects local addresses and embedded credentials', () => {
@@ -54,4 +54,18 @@ test('imports quoted school names, rejects local URLs, and skips closed GIAS ent
   assert.equal(gias.entries[0].country, 'GB');
   assert.equal(gias.entries[0].url.protocol, 'https:');
   assert.equal(gias.entries.length, 1);
+});
+
+test('admissions instructions are not staff roles', () => {
+  assert.equal(isStaffRole('Verification of all submitted documents for shortlisted candidates is mandatory before final admission is granted.'), false);
+  assert.equal(isStaffRole('Applicants will appear for a written Admission Test including English and Mathematics.'), false);
+  assert.equal(isStaffRole('Head of Admissions'), true);
+  assert.equal(isStaffRole('Senior Teacher, Mathematics'), true);
+});
+
+test('parses standalone formatted office phones, not dates or identifiers', () => {
+  assert.equal(standalonePhone('(+44) 01753 370 100'), '(+44) 01753 370 100');
+  assert.equal(standalonePhone('+61 3 9865 7555'), '+61 3 9865 7555');
+  assert.equal(standalonePhone('2026-12-13'), '');
+  assert.equal(standalonePhone('123456789'), '');
 });
